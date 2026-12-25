@@ -14,6 +14,7 @@ from .models import (
     FacilityAffiliation,
     FacilityAshaAssignment,
     FacilityLoginIdentity,
+    FacilityMessage,
     FacilityNotification,
     FacilityProfile,
     FacilityReport,
@@ -578,6 +579,167 @@ class FacilityWorkflowTests(NeonBackedTestCase):
 
         self.assertEqual(response.status_code, 400)
         self.assertEqual(NeonUser.objects.filter(phone="+91 9876501099").count(), 0)
+
+    def test_facilities_can_send_tagged_messages_only_after_approved_affiliation(self):
+        self.authenticate_identity(self.phc_identity)
+        unapproved_partners = self.client.get("/api/communications/")
+        rejected_message = self.client.post(
+            "/api/communications/",
+            data=json.dumps(
+                {"facility_id": str(self.subcentre.id), "body": "Hello from the PHC"}
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(unapproved_partners.json()["facilities"], [])
+        self.assertEqual(rejected_message.status_code, 403)
+
+        self.subcentre.parent_phc = self.phc
+        self.subcentre.save(update_fields=["parent_phc", "updated_at"])
+        FacilityAffiliation.objects.create(
+            subcentre=self.subcentre,
+            phc=self.phc,
+            status="APPROVED",
+            decision_reason="Verified care network",
+        )
+        asha = Asha.objects.create(
+            asha_id="COMM-ASHA-1",
+            asha_name="Shared ASHA",
+            villages="Test Village",
+        )
+        FacilityAshaAssignment.objects.create(facility=self.phc, asha=asha)
+        FacilityAshaAssignment.objects.create(facility=self.subcentre, asha=asha)
+        household = Household.objects.create(
+            household_id="COMM-HH-1",
+            village="Test Village",
+            asha=asha,
+            head_name="Shared Patient",
+        )
+        member = Member.objects.create(
+            member_id="COMM-MEMBER-1",
+            household=household,
+            village="Test Village",
+            asha=asha,
+            name="Shared Patient",
+            pregnant="Y",
+        )
+
+        staff_options = self.client.get(
+            "/api/communications/tag-options/",
+            {"facility_id": str(self.subcentre.id), "type": "STAFF", "q": "Shared"},
+        )
+        patient_options = self.client.get(
+            "/api/communications/tag-options/",
+            {"facility_id": str(self.subcentre.id), "type": "PATIENT", "q": "Shared"},
+        )
+        self.assertEqual(staff_options.json()["results"][0]["id"], asha.asha_id)
+        self.assertEqual(patient_options.json()["results"][0]["id"], member.member_id)
+
+        sent = self.client.post(
+            "/api/communications/",
+            data=json.dumps(
+                {
+                    "facility_id": str(self.subcentre.id),
+                    "body": "Please coordinate the follow-up.",
+                    "tag_type": "PATIENT",
+                    "tag_id": member.member_id,
+                }
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(sent.status_code, 201, sent.content)
+        message_id = sent.json()["message"]["id"]
+        self.assertEqual(sent.json()["message"]["tag_label"], member.name)
+        self.assertEqual(FacilityMessage.objects.count(), 1)
+        default_conversation = self.client.get("/api/communications/")
+        self.assertEqual(default_conversation.json()["active_facility_id"], str(self.subcentre.id))
+        self.assertEqual(default_conversation.json()["messages"][0]["id"], message_id)
+
+        self.authenticate_identity(self.subcentre_identity)
+        received = self.client.get(
+            "/api/communications/", {"facility_id": str(self.phc.id)}
+        )
+        self.assertEqual(received.status_code, 200)
+        self.assertEqual(received.json()["unread_count"], 1)
+        self.assertEqual(received.json()["messages"][0]["id"], message_id)
+        self.assertEqual(received.json()["messages"][0]["tag_id"], member.member_id)
+
+        linked_records = self.client.get(
+            "/api/registers/", {"search": member.member_id}
+        )
+        self.assertEqual(linked_records.status_code, 200)
+        self.assertEqual(linked_records.json()["results"][0]["member_id"], member.member_id)
+
+        marked_read = self.client.post(f"/api/communications/{message_id}/read/")
+        self.assertEqual(marked_read.status_code, 200)
+        self.assertTrue(marked_read.json()["read"])
+        self.assertEqual(self.client.get("/api/communications/").json()["unread_count"], 0)
+
+        reply = self.client.post(
+            "/api/communications/",
+            data=json.dumps(
+                {
+                    "facility_id": str(self.phc.id),
+                    "body": "The ASHA team will coordinate the follow-up.",
+                    "tag_type": "STAFF",
+                    "tag_id": asha.asha_id,
+                }
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(reply.status_code, 201, reply.content)
+        self.assertEqual(reply.json()["message"]["tag_label"], asha.asha_name)
+
+        self.authenticate_identity(self.phc_identity)
+        phc_inbox = self.client.get(
+            "/api/communications/", {"facility_id": str(self.subcentre.id)}
+        )
+        self.assertEqual(phc_inbox.status_code, 200)
+        self.assertEqual(phc_inbox.json()["messages"][-1]["tag_type"], "STAFF")
+        self.assertEqual(phc_inbox.json()["unread_count"], 1)
+
+    def test_facility_messages_reject_records_not_shared_with_recipient(self):
+        self.subcentre.parent_phc = self.phc
+        self.subcentre.save(update_fields=["parent_phc", "updated_at"])
+        FacilityAffiliation.objects.create(
+            subcentre=self.subcentre,
+            phc=self.phc,
+            status="APPROVED",
+        )
+        external_asha = Asha.objects.create(
+            asha_id="EXTERNAL-COMM-ASHA",
+            asha_name="External ASHA",
+            villages="Other Village",
+        )
+        external_household = Household.objects.create(
+            household_id="EXTERNAL-COMM-HH",
+            village="Other Village",
+            asha=external_asha,
+            head_name="External Patient",
+        )
+        external_member = Member.objects.create(
+            member_id="EXTERNAL-COMM-MEMBER",
+            household=external_household,
+            village="Other Village",
+            asha=external_asha,
+            name="External Patient",
+            pregnant="Y",
+        )
+
+        self.authenticate_identity(self.phc_identity)
+        response = self.client.post(
+            "/api/communications/",
+            data=json.dumps(
+                {
+                    "facility_id": str(self.subcentre.id),
+                    "body": "Please review this record.",
+                    "tag_type": "PATIENT",
+                    "tag_id": external_member.member_id,
+                }
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(FacilityMessage.objects.count(), 0)
 
     def test_affiliation_is_pending_until_approved(self):
         self.authenticate_identity(self.subcentre_identity)

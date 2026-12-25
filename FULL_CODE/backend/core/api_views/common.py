@@ -90,6 +90,10 @@ def _facility_json(facility):
 def _user_role(request):
     user = getattr(request, "user", None)
     if user and user.is_authenticated:
+        identity = getattr(request, "_facility_login_identity", None)
+        if identity:
+            return identity.facility.facility_type, identity.facility
+
         identity = (
             FacilityLoginIdentity.objects.filter(
                 account=user,
@@ -172,17 +176,22 @@ def api_login_required(view):
         if not request.user.is_authenticated:
             return _error("Please sign in to continue", 401)
         identity_id = request.session.get("facility_login_identity_id")
-        if (
-            identity_id
-            and FacilityLoginIdentity.objects.filter(
-                pk=identity_id,
-                account=request.user,
-                is_active=True,
-                account__is_active=True,
-                facility__is_active=True,
-                neon_user__is_active=True,
-            ).exists()
-        ):
+        identity = None
+        if identity_id:
+            identity = (
+                FacilityLoginIdentity.objects.filter(
+                    pk=identity_id,
+                    account=request.user,
+                    is_active=True,
+                    account__is_active=True,
+                    facility__is_active=True,
+                    neon_user__is_active=True,
+                )
+                .select_related("facility", "neon_user")
+                .first()
+            )
+        if identity:
+            request._facility_login_identity = identity
             return view(request, *args, **kwargs)
 
         facility_id = request.session.get("facility_profile_id")

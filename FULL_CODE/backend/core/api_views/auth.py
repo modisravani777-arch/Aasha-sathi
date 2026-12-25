@@ -217,16 +217,25 @@ def email_password_login(request):
 
     user_model = get_user_model()
     users = user_model.objects.filter(email__iexact=email, is_active=True)
-    if users.count() != 1:
+    matching_users = list(users.order_by("pk")[:2])
+    if len(matching_users) != 1:
         return _error("Email, password or facility role is incorrect", 401)
 
-    account = authenticate(request, username=users.first().get_username(), password=password)
+    account = authenticate(
+        request,
+        username=matching_users[0].get_username(),
+        password=password,
+    )
     if not account:
         return _error("Email, password or facility role is incorrect", 401)
     if account.get_username().startswith("demo-") and not settings.DEBUG:
         return _error("Email, password or facility role is incorrect", 401)
 
-    facility = FacilityProfile.objects.filter(account=account, is_active=True).first()
+    facility = (
+        FacilityProfile.objects.filter(account=account, is_active=True)
+        .select_related("identifier", "parent_phc", "parent_phc__identifier")
+        .first()
+    )
     if not facility or facility.facility_type != requested_role:
         return _error("Email, password or facility role is incorrect", 401)
 

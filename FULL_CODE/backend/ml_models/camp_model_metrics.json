@@ -1,0 +1,285 @@
+{
+  "selected_model": "LogisticRegression",
+  "dataset_rows": 2400,
+  "train_rows": 1920,
+  "test_rows": 480,
+  "positive_rate": 0.52,
+  "feature_columns": [
+    "missed_visits_count",
+    "high_risk_pregnancy_count",
+    "malnutrition_cases",
+    "clinical_burden_index",
+    "households",
+    "severe_anaemia_anc_count",
+    "population",
+    "sam_cases",
+    "pregnant_women_count",
+    "hrp_rate_pct",
+    "ncd_patients_count",
+    "children_under_5",
+    "distance_to_phc_km",
+    "recent_danger_escalations_30d",
+    "anm_available",
+    "days_since_last_camp"
+  ],
+  "selected_metrics": {
+    "cv_roc_auc_mean": 0.9955,
+    "cv_roc_auc_std": 0.0016,
+    "cv_f1_mean": 0.9635,
+    "test_accuracy": 0.9688,
+    "test_precision": 0.9719,
+    "test_recall": 0.968,
+    "test_f1": 0.9699,
+    "test_roc_auc": 0.9954,
+    "confusion_matrix": {
+      "tn": 223,
+      "fp": 7,
+      "fn": 8,
+      "tp": 242
+    }
+  },
+  "model_comparison": {
+    "LogisticRegression": {
+      "cv_roc_auc_mean": 0.9955,
+      "cv_roc_auc_std": 0.0016,
+      "cv_f1_mean": 0.9635,
+      "test_accuracy": 0.9688,
+      "test_precision": 0.9719,
+      "test_recall": 0.968,
+      "test_f1": 0.9699,
+      "test_roc_auc": 0.9954,
+      "confusion_matrix": {
+        "tn": 223,
+        "fp": 7,
+        "fn": 8,
+        "tp": 242
+      }
+    },
+    "RandomForest": {
+      "cv_roc_auc_mean": 0.9883,
+      "cv_roc_auc_std": 0.0069,
+      "cv_f1_mean": 0.9416,
+      "test_accuracy": 0.9396,
+      "test_precision": 0.9623,
+      "test_recall": 0.92,
+      "test_f1": 0.9407,
+      "test_roc_auc": 0.9895,
+      "confusion_matrix": {
+        "tn": 221,
+        "fp": 9,
+        "fn": 20,
+        "tp": 230
+      }
+    },
+    "GradientBoosting": {
+      "cv_roc_auc_mean": 0.9925,
+      "cv_roc_auc_std": 0.0034,
+      "cv_f1_mean": 0.9539,
+      "test_accuracy": 0.9437,
+      "test_precision": 0.9551,
+      "test_recall": 0.936,
+      "test_f1": 0.9455,
+      "test_roc_auc": 0.9925,
+      "confusion_matrix": {
+        "tn": 219,
+        "fp": 11,
+        "fn": 16,
+        "tp": 234
+      }
+    }
+  },
+  "feature_importances": [
+    {
+      "feature": "missed_visits_count",
+      "importance": 0.1879
+    },
+    {
+      "feature": "high_risk_pregnancy_count",
+      "importance": 0.1358
+    },
+    {
+      "feature": "severe_anaemia_anc_count",
+      "importance": 0.1255
+    },
+    {
+      "feature": "sam_cases",
+      "importance": 0.1023
+    },
+    {
+      "feature": "clinical_burden_index",
+      "importance": 0.0945
+    },
+    {
+      "feature": "malnutrition_cases",
+      "importance": 0.0644
+    },
+    {
+      "feature": "recent_danger_escalations_30d",
+      "importance": 0.058
+    },
+    {
+      "feature": "days_since_last_camp",
+      "importance": 0.0532
+    },
+    {
+      "feature": "population",
+      "importance": 0.0472
+    },
+    {
+      "feature": "households",
+      "importance": 0.04
+    },
+    {
+      "feature": "anm_available",
+      "importance": 0.0387
+    },
+    {
+      "feature": "ncd_patients_count",
+      "importance": 0.0246
+    },
+    {
+      "feature": "distance_to_phc_km",
+      "importance": 0.0133
+    },
+    {
+      "feature": "hrp_rate_pct",
+      "importance": 0.0063
+    },
+    {
+      "feature": "children_under_5",
+      "importance": 0.0056
+    },
+    {
+      "feature": "pregnant_women_count",
+      "importance": 0.0028
+    }
+  ],
+  "feature_selection_mi": [
+    {
+      "feature": "missed_visits_count",
+      "mutual_info": 0.494
+    },
+    {
+      "feature": "high_risk_pregnancy_count",
+      "mutual_info": 0.2024
+    },
+    {
+      "feature": "malnutrition_cases",
+      "mutual_info": 0.1846
+    },
+    {
+      "feature": "clinical_burden_index",
+      "mutual_info": 0.1708
+    },
+    {
+      "feature": "households",
+      "mutual_info": 0.1574
+    },
+    {
+      "feature": "severe_anaemia_anc_count",
+      "mutual_info": 0.1466
+    },
+    {
+      "feature": "population",
+      "mutual_info": 0.1432
+    },
+    {
+      "feature": "sam_cases",
+      "mutual_info": 0.14
+    },
+    {
+      "feature": "pregnant_women_count",
+      "mutual_info": 0.1347
+    },
+    {
+      "feature": "hrp_rate_pct",
+      "mutual_info": 0.133
+    },
+    {
+      "feature": "ncd_patients_count",
+      "mutual_info": 0.117
+    },
+    {
+      "feature": "children_under_5",
+      "mutual_info": 0.1099
+    },
+    {
+      "feature": "distance_to_phc_km",
+      "mutual_info": 0.0765
+    },
+    {
+      "feature": "recent_danger_escalations_30d",
+      "mutual_info": 0.0548
+    },
+    {
+      "feature": "uncontrolled_ncd_count",
+      "mutual_info": 0.051
+    },
+    {
+      "feature": "asha_count",
+      "mutual_info": 0.0432
+    },
+    {
+      "feature": "uncontrolled_ncd_rate_pct",
+      "mutual_info": 0.0362
+    },
+    {
+      "feature": "population_per_asha",
+      "mutual_info": 0.0347
+    },
+    {
+      "feature": "anm_available",
+      "mutual_info": 0.0154
+    },
+    {
+      "feature": "days_since_last_camp",
+      "mutual_info": 0.012
+    },
+    {
+      "feature": "overdue_vaccine_pct",
+      "mutual_info": 0.0
+    }
+  ],
+  "evidence_sources": [
+    {
+      "guideline": "MoHFW PMSMA & Anemia Mukt Bharat (AMB)",
+      "features": "high_risk_pregnancy_count, hrp_rate_pct, severe_anaemia_anc_count",
+      "rationale": "Hb < 7.0 g/dL (severe anaemia), BP >= 140/90 mmHg, and missed ANC visits trigger outreach."
+    },
+    {
+      "guideline": "MoHFW IMNCI & SAM/MAM Nutrition Screening",
+      "features": "malnutrition_cases, sam_cases, overdue_vaccine_pct, children_under_5",
+      "rationale": "MUAC < 11.5 cm / oedema (SAM) and UIP vaccine drop-out prioritize VHSND & nutrition camps."
+    },
+    {
+      "guideline": "NP-NCD Operational Guidelines",
+      "features": "ncd_patients_count, uncontrolled_ncd_count, uncontrolled_ncd_rate_pct",
+      "rationale": "Uncontrolled hypertension (>=140/90) and diabetes (RBS >=180) drive NCD screening camps."
+    },
+    {
+      "guideline": "IPHS Rural Sub-Centre Norms (Ayushman Bharat)",
+      "features": "asha_count, population_per_asha, anm_available, distance_to_phc_km",
+      "rationale": "1 ASHA per 1,000 rural population; ANM gaps and distance increase outreach urgency."
+    }
+  ],
+  "neon_preprocessing_audit": {
+    "source_database": "Neon PostgreSQL (neondb / public)",
+    "raw_members_extracted": 17283,
+    "duplicate_members_removed": 0,
+    "households_extracted": 3765,
+    "villages_preprocessed": 24,
+    "anms_extracted": 13,
+    "escalations_extracted": 96,
+    "camps_extracted": 6,
+    "invalid_hb_values_cleaned": 0,
+    "invalid_muac_values_cleaned": 0,
+    "invalid_rbs_values_cleaned": 0,
+    "extracted_at": "2026-12-24T09:40:00.153413+00:00"
+  },
+  "live_village_summary": {
+    "total_villages": 24,
+    "camp_needed_yes": 21,
+    "camp_needed_no": 3
+  },
+  "trained_at": "2026-12-24T09:40:07.947058+00:00"
+}

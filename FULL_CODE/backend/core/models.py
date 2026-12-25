@@ -12,6 +12,9 @@ class Asha(models.Model):
     asha_id = models.CharField(max_length=64, primary_key=True)
     asha_name = models.CharField(max_length=200)
     villages = models.TextField()
+    phone = models.CharField(max_length=32, blank=True, null=True)
+    sub_centre = models.CharField(max_length=255, blank=True, null=True)
+    sub_centre_id = models.CharField(max_length=64, blank=True, null=True)
     created_at = models.DateTimeField(default=timezone.now)
 
     class Meta:
@@ -173,9 +176,15 @@ class FacilityProfile(models.Model):
     name = models.CharField(max_length=200)
     facility_type = models.CharField(max_length=20, choices=[('PHC', 'PHC'), ('SUBCENTRE', 'Sub-Centre'), ('CHC', 'CHC')], default='PHC')
     block = models.CharField(max_length=100, default='Chandrapuri')
+    mandal = models.CharField(max_length=100, blank=True, default='')
     district = models.CharField(max_length=100, default='Varanasi')
     state = models.CharField(max_length=100, default='Uttar Pradesh')
     assigned_doctor = models.CharField(max_length=200, default='Dr. Anand Sharma (Medical Officer)')
+    referral_chc = models.CharField(max_length=200, blank=True, default='')
+    host_village = models.CharField(max_length=150, blank=True, default='')
+    latitude = models.FloatField(null=True, blank=True)
+    longitude = models.FloatField(null=True, blank=True)
+    distance_to_phc_km = models.FloatField(default=0.0)
     address = models.TextField(blank=True)
     location = models.CharField(max_length=200, blank=True)
     contact_phone = models.CharField(max_length=32, blank=True)
@@ -349,6 +358,53 @@ class FacilityNotification(models.Model):
         ]
 
 
+class FacilityMessage(models.Model):
+    TAG_TYPES = [
+        ("STAFF", "Staff member"),
+        ("PATIENT", "Patient record"),
+    ]
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    sender_facility = models.ForeignKey(
+        FacilityProfile,
+        on_delete=models.CASCADE,
+        related_name="sent_facility_messages",
+    )
+    recipient_facility = models.ForeignKey(
+        FacilityProfile,
+        on_delete=models.CASCADE,
+        related_name="received_facility_messages",
+    )
+    sender_user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="facility_messages",
+    )
+    body = models.TextField()
+    tag_type = models.CharField(max_length=16, choices=TAG_TYPES, blank=True)
+    tag_id = models.CharField(max_length=64, blank=True)
+    tag_label = models.CharField(max_length=255, blank=True)
+    is_read = models.BooleanField(default=False)
+    read_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "clinic_facility_messages"
+        ordering = ["created_at"]
+        indexes = [
+            models.Index(
+                fields=["recipient_facility", "is_read", "created_at"],
+                name="facility_msg_recipient_idx",
+            ),
+            models.Index(
+                fields=["sender_facility", "recipient_facility", "created_at"],
+                name="facility_msg_thread_idx",
+            ),
+        ]
+
+
 class FacilityReport(models.Model):
     STATUS_CHOICES = [
         ('DRAFT', 'Draft'),
@@ -384,6 +440,13 @@ class FacilitySchedule(models.Model):
         ('MEETING', 'Meeting'),
         ('OTHER', 'Other'),
     ]
+    WORKER_ROLES = [
+        ('ALL', 'All Staff'),
+        ('DOCTOR', 'PHC Doctor'),
+        ('ANM', 'ANM'),
+        ('ASHA', 'ASHA'),
+        ('CAMP', 'Medical Camp'),
+    ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     facility = models.ForeignKey(FacilityProfile, on_delete=models.CASCADE, related_name='schedules')
@@ -395,6 +458,17 @@ class FacilitySchedule(models.Model):
     )
     title = models.CharField(max_length=200)
     schedule_type = models.CharField(max_length=20, choices=SCHEDULE_TYPES, default='OTHER')
+    worker_role = models.CharField(max_length=20, choices=WORKER_ROLES, default='ALL')
+    assigned_worker_id = models.CharField(max_length=64, blank=True, default='')
+    assigned_worker_name = models.CharField(max_length=200, blank=True, default='')
+    village_name = models.CharField(max_length=200, blank=True, default='')
+    medical_camp = models.ForeignKey(
+        'MedicalCamp',
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='schedules',
+    )
     scheduled_date = models.DateField()
     start_time = models.TimeField(null=True, blank=True)
     end_time = models.TimeField(null=True, blank=True)
@@ -413,8 +487,14 @@ class FacilitySchedule(models.Model):
 
 class FacilityVillage(models.Model):
     facility = models.ForeignKey(FacilityProfile, on_delete=models.CASCADE, related_name='villages')
+    village_code = models.CharField(max_length=64, blank=True, default='')
+    lgd_code = models.CharField(max_length=64, blank=True, default='')
+    census_code = models.CharField(max_length=64, blank=True, default='')
+    mandal = models.CharField(max_length=100, blank=True, default='')
     name = models.CharField(max_length=200)
     gram_panchayat = models.CharField(max_length=200, blank=True)
+    latitude = models.FloatField(null=True, blank=True)
+    longitude = models.FloatField(null=True, blank=True)
     total_population = models.PositiveIntegerField(default=0)
     total_households = models.PositiveIntegerField(default=0)
     eligible_couples = models.PositiveIntegerField(default=0)
@@ -432,6 +512,199 @@ class FacilityVillage(models.Model):
         constraints = [
             models.UniqueConstraint(fields=['facility', 'name'], name='unique_facility_village_name'),
         ]
+
+
+class DoctorProfile(models.Model):
+    AVAILABILITY_CHOICES = [
+        ('AVAILABLE', 'Available'),
+        ('ON_DUTY', 'OPD Duty'),
+        ('CAMP_DUTY', 'Camp Duty'),
+        ('ON_LEAVE', 'On Leave'),
+    ]
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    doctor_code = models.CharField(max_length=64, unique=True)
+    full_name = models.CharField(max_length=200)
+    qualification = models.CharField(max_length=120, default='MBBS')
+    specialization = models.CharField(max_length=120, default='Medical Officer')
+    phone = models.CharField(max_length=32, blank=True, default='')
+    email = models.EmailField(blank=True, default='')
+    facility = models.ForeignKey(
+        FacilityProfile,
+        on_delete=models.CASCADE,
+        related_name='doctors',
+    )
+    availability_status = models.CharField(
+        max_length=20,
+        choices=AVAILABILITY_CHOICES,
+        default='AVAILABLE',
+    )
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'clinic_doctor_profiles'
+        ordering = ['full_name']
+
+    def __str__(self):
+        return f"{self.full_name} ({self.facility.name})"
+
+
+class AnmWorker(models.Model):
+    AVAILABILITY_CHOICES = [
+        ('AVAILABLE', 'Available'),
+        ('FIELD_VISIT', 'Field Visit'),
+        ('CAMP_DUTY', 'Camp Duty'),
+        ('ON_LEAVE', 'On Leave'),
+        ('UNAVAILABLE', 'Unavailable'),
+    ]
+
+    anm_id = models.CharField(max_length=64, primary_key=True)
+    full_name = models.CharField(max_length=200)
+    phone = models.CharField(max_length=32, blank=True, default='')
+    qualification = models.CharField(max_length=100, default='GNM')
+    joined_year = models.PositiveIntegerField(null=True, blank=True)
+    employment_type = models.CharField(max_length=64, default='State-regular')
+    facility = models.ForeignKey(
+        FacilityProfile,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='anm_workers',
+    )
+    phc = models.ForeignKey(
+        FacilityProfile,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='phc_anm_workers',
+    )
+    villages_covered = models.TextField(blank=True, default='')
+    village_ids_covered = models.TextField(blank=True, default='')
+    asha_ids_supervised = models.TextField(blank=True, default='')
+    households_covered = models.PositiveIntegerField(default=0)
+    population_covered = models.PositiveIntegerField(default=0)
+    availability_status = models.CharField(
+        max_length=20,
+        choices=AVAILABILITY_CHOICES,
+        default='AVAILABLE',
+    )
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'clinic_anm_workers'
+        ordering = ['anm_id']
+
+    def __str__(self):
+        return f"{self.full_name} ({self.anm_id})"
+
+
+class WorkerAvailability(models.Model):
+    WORKER_TYPES = [
+        ('ASHA', 'ASHA Worker'),
+        ('ANM', 'ANM Worker'),
+        ('DOCTOR', 'PHC Doctor'),
+    ]
+    STATUS_CHOICES = [
+        ('AVAILABLE', 'Available'),
+        ('ON_DUTY', 'On Duty'),
+        ('CAMP_DUTY', 'Camp Duty'),
+        ('ON_LEAVE', 'On Leave'),
+        ('UNAVAILABLE', 'Unavailable'),
+    ]
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    worker_type = models.CharField(max_length=16, choices=WORKER_TYPES)
+    worker_id = models.CharField(max_length=64)
+    worker_name = models.CharField(max_length=200)
+    facility = models.ForeignKey(
+        FacilityProfile,
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name='worker_availabilities',
+    )
+    village_name = models.CharField(max_length=200, blank=True, default='')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='AVAILABLE')
+    shift_date = models.DateField(null=True, blank=True)
+    notes = models.TextField(blank=True, default='')
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'clinic_worker_availability'
+        ordering = ['worker_type', 'worker_name']
+        indexes = [
+            models.Index(fields=['worker_type', 'worker_id'], name='worker_avail_lookup_idx'),
+        ]
+
+
+class MedicalCamp(models.Model):
+    CAMP_TYPES = [
+        ('ANC_PMSMA', 'Maternal ANC / PMSMA Camp'),
+        ('IMMUNIZATION_VHSND', 'Immunization / VHSND Camp'),
+        ('NCD_SCREENING', 'NCD Hypertension & Diabetes Camp'),
+        ('NUTRITION_SAM', 'Nutrition & Child Screening Camp'),
+        ('GENERAL_MULTI', 'Multi-Specialty Outreach Camp'),
+    ]
+    STATUS_CHOICES = [
+        ('PLANNED', 'Planned'),
+        ('ONGOING', 'Ongoing'),
+        ('COMPLETED', 'Completed'),
+        ('CANCELLED', 'Cancelled'),
+    ]
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    camp_code = models.CharField(max_length=64, unique=True)
+    title = models.CharField(max_length=220)
+    camp_type = models.CharField(max_length=32, choices=CAMP_TYPES, default='GENERAL_MULTI')
+    phc = models.ForeignKey(
+        FacilityProfile,
+        on_delete=models.CASCADE,
+        related_name='phc_camps',
+    )
+    subcentre = models.ForeignKey(
+        FacilityProfile,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='subcentre_camps',
+    )
+    village_name = models.CharField(max_length=200)
+    camp_date = models.DateField()
+    start_time = models.TimeField(null=True, blank=True)
+    end_time = models.TimeField(null=True, blank=True)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='PLANNED')
+    lead_doctor = models.ForeignKey(
+        DoctorProfile,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='camps',
+    )
+    assigned_anm = models.ForeignKey(
+        AnmWorker,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='camps',
+    )
+    assigned_asha_ids = models.TextField(blank=True, default='')
+    expected_beneficiaries = models.PositiveIntegerField(default=0)
+    patients_screened = models.PositiveIntegerField(default=0)
+    high_risk_identified = models.PositiveIntegerField(default=0)
+    referrals_made = models.PositiveIntegerField(default=0)
+    ml_predicted_needed = models.BooleanField(null=True, blank=True)
+    ml_confidence = models.FloatField(null=True, blank=True)
+    outcomes_summary = models.TextField(blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'clinic_medical_camps'
+        ordering = ['-camp_date', '-created_at']
 
 
 class ClinicalVisit(models.Model):

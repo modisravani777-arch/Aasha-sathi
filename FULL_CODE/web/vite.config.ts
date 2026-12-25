@@ -65,8 +65,6 @@ export default defineConfig(({ mode }) => {
         'Disallow: /api/',
         'Disallow: /admin/',
         'Disallow: /login',
-        'Disallow: /demo',
-        'Disallow: /fractal',
         `Sitemap: ${base}/sitemap.xml`,
         '',
       ].join('\n');

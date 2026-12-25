@@ -1,0 +1,25 @@
+village_code,village_name,sc_code,sc_name,mandal,population,households,distance_to_phc_km,pregnant_women_count,high_risk_pregnancy_count,hrp_rate_pct,severe_anaemia_anc_count,children_under_5,overdue_vaccine_pct,malnutrition_cases,sam_cases,ncd_patients_count,uncontrolled_ncd_count,uncontrolled_ncd_rate_pct,recent_danger_escalations_30d,missed_visits_count,days_since_last_camp,asha_count,population_per_asha,anm_available,clinical_burden_index
+V-912595,K.Nagarapalem,SC-01,K.Nagarapalem Sub-Centre,Bheemunipatnam,1365,288,6.2,53,25,47.2,0,222,4.0,15,3,47,25,53.2,5,62,76,3,455.0,1,122.34
+V-586146,Nidigattu,SC-01,K.Nagarapalem Sub-Centre,Bheemunipatnam,1050,238,3.1,40,19,47.5,2,150,4.0,14,4,46,20,43.5,8,54,52,2,525.0,1,143.81
+V-912623,Rekhavanipalem,SC-02,Tatituru Sub-Centre,Bheemunipatnam,496,104,6.1,19,11,57.9,0,65,4.0,2,0,19,13,68.4,1,22,52,1,496.0,1,118.95
+V-586137,Tatituru,SC-02,Tatituru Sub-Centre,Bheemunipatnam,495,118,5.0,17,9,52.9,1,67,4.0,6,0,26,14,53.8,2,25,52,1,495.0,1,131.31
+V-586143,Kothavalasa,SC-03,Vellanki Sub-Centre,Bheemunipatnam,1125,238,1.2,48,21,43.8,2,180,4.0,11,2,35,14,40.0,2,46,52,2,562.5,1,105.78
+V-586104,Peddipalem,SC-03,Vellanki Sub-Centre,Anandapuram,658,126,1.7,21,11,52.4,0,89,4.0,9,4,21,10,47.6,5,32,52,1,658.0,1,143.62
+V-586105,Vellanki,SC-03,Vellanki Sub-Centre,Anandapuram,589,126,0.1,17,5,29.4,1,96,4.0,11,3,21,5,23.8,5,25,71,1,589.0,1,117.15
+V-586136,Majjivalasa,SC-04,Majjivalasa Sub-Centre,Bheemunipatnam,719,162,3.3,28,12,42.9,1,133,4.0,3,0,24,9,37.5,3,25,52,2,359.5,1,87.62
+V-586138,Nagarapalem,SC-04,Majjivalasa Sub-Centre,Bheemunipatnam,329,72,5.6,12,7,58.3,2,55,4.0,5,1,14,9,64.3,4,21,52,1,329.0,1,177.81
+V-912621,Majjipeta,SC-05,Revidi Sub-Centre,Bheemunipatnam,646,134,1.2,25,12,48.0,1,103,4.0,5,0,30,16,53.3,4,30,52,1,646.0,1,123.84
+V-586129,Pandrangi,SC-05,Revidi Sub-Centre,Padmanabham,799,176,0.8,29,12,41.4,2,132,4.0,7,2,31,17,54.8,5,34,52,2,399.5,1,120.15
+V-586131,Revidi,SC-05,Revidi Sub-Centre,Padmanabham,802,190,0.1,31,12,38.7,2,121,4.0,8,2,34,16,47.1,6,35,67,2,401.0,1,123.44
+V-586130,Venkatapuram,SC-05,Revidi Sub-Centre,Padmanabham,948,205,1.0,23,9,39.1,2,137,4.0,8,3,45,19,42.2,6,33,52,2,474.0,1,103.9
+V-586133,Dakamarri,SC-06,Korada Sub-Centre,Bheemunipatnam,443,104,5.1,14,4,28.6,1,72,4.0,8,2,16,6,37.5,4,20,52,1,443.0,1,124.15
+V-586112,Korada,SC-06,Korada Sub-Centre,Padmanabham,440,96,4.2,11,5,45.5,0,60,4.0,2,1,14,3,21.4,2,12,52,1,440.0,1,73.86
+V-586078,Boni,SC-07,Sirlapalem Sub-Centre,Anandapuram,1031,224,2.9,34,16,47.1,3,185,4.0,12,2,40,16,40.0,5,44,52,2,515.5,1,113.0
+V-586077,Mukundapuram,SC-07,Sirlapalem Sub-Centre,Anandapuram,428,85,4.1,13,5,38.5,0,69,4.0,4,3,15,8,53.3,2,16,52,1,428.0,1,121.5
+V-586075,Pekeru,SC-07,Sirlapalem Sub-Centre,Anandapuram,607,126,3.9,21,11,52.4,0,103,4.0,7,2,31,14,45.2,4,30,52,1,607.0,1,141.68
+V-586076,Sirlapalem,SC-07,Sirlapalem Sub-Centre,Anandapuram,816,176,3.5,16,9,56.2,0,132,4.0,10,2,33,17,51.5,3,31,52,2,408.0,1,107.84
+V-586127,Padmanabham,SC-08,Potnuru Sub-Centre,Padmanabham,609,134,0.5,20,11,55.0,0,108,4.0,4,3,22,13,59.1,4,27,52,1,609.0,1,135.47
+V-586118,Potnuru,SC-08,Potnuru Sub-Centre,Padmanabham,1167,262,3.6,33,16,48.5,2,170,4.0,8,4,44,17,38.6,4,39,52,3,389.0,1,98.97
+V-586107,Tunivalasa,SC-08,Potnuru Sub-Centre,Padmanabham,663,148,5.6,26,11,42.3,0,111,4.0,4,2,31,16,51.6,5,29,63,2,331.5,0,128.96
+V-586125,Ananthavaram,SC-09,Maddi Sub-Centre,Padmanabham,357,85,4.3,12,2,16.7,0,59,4.0,4,2,12,6,50.0,2,11,52,1,357.0,1,100.84
+V-586126,Maddi,SC-09,Maddi Sub-Centre,Padmanabham,701,148,1.1,22,7,31.8,1,107,4.0,11,3,32,19,59.4,5,32,52,2,350.5,1,136.95

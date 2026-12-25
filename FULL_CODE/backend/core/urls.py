@@ -17,6 +17,17 @@ urlpatterns = [
     path("schedules/<uuid:schedule_id>/", views.schedule_detail, name="schedule-detail"),
     path("staff/", views.staff_collection, name="staff"),
     path("staff/<uuid:staff_id>/", views.staff_detail, name="staff-detail"),
+    path("communications/", views.communication_collection, name="communications"),
+    path(
+        "communications/tag-options/",
+        views.communication_tag_options,
+        name="communication-tag-options",
+    ),
+    path(
+        "communications/<uuid:message_id>/read/",
+        views.mark_communication_read,
+        name="communication-read",
+    ),
     path("reports/", views.report_collection, name="reports"),
     path("reports/<uuid:report_id>/download/", views.download_report, name="download-report"),
     path("affiliations/", views.affiliation_collection, name="affiliations"),
@@ -44,4 +55,14 @@ urlpatterns = [
     path("seed/", views.seed_dynamic_data, name="seed"),
     path("companion/answer/", views.companion_answer, name="companion-answer"),
     path("companion/visit-list/", views.companion_visit_list, name="companion-visit-list"),
+    # PHC / Sub-Centre network, separate worker rosters, medical camps & ML camp predictor
+    path("network/", views.network_hierarchy, name="network-hierarchy"),
+    path("doctors/", views.doctors_collection, name="doctors"),
+    path("anms/", views.anms_collection, name="anms"),
+    path("ashas/", views.ashas_collection, name="ashas"),
+    path("availability/", views.worker_availability_collection, name="worker-availability"),
+    path("camps/", views.camps_collection, name="camps"),
+    path("camps/<uuid:camp_id>/", views.camp_detail, name="camp-detail"),
+    path("camps/predict/", views.camp_predict, name="camp-predict"),
+    path("camps/model-metrics/", views.camp_model_metrics, name="camp-model-metrics"),
 ]

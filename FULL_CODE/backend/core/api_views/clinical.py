@@ -65,6 +65,12 @@ def registers_collection(request):
         if service_type != "ALL":
             mapped_service = "EMERGENCY_TRIAGE" if service_type == "REFERRAL" else service_type
             visits_filter &= models.Q(service_type=mapped_service)
+        if search:
+            visits_filter &= (
+                models.Q(member__name__icontains=search)
+                | models.Q(member__member_id__icontains=search)
+                | models.Q(member__village__icontains=search)
+            )
 
         visits_qs = ClinicalVisit.objects.select_related("member", "asha").filter(visits_filter)[
             :50
@@ -73,6 +79,7 @@ def registers_collection(request):
             add_record(
                 {
                     "id": v.visit_code,
+                    "member_id": v.member.member_id,
                     "patient_name": v.member.name,
                     "age": _age_years(v.member.dob),
                     "gender": v.member.sex or "",
@@ -140,6 +147,7 @@ def registers_collection(request):
                 add_record(
                     {
                         "id": m.member_id,
+                        "member_id": m.member_id,
                         "patient_name": m.name,
                         "age": _age_years(m.dob),
                         "gender": "F",
@@ -169,6 +177,7 @@ def registers_collection(request):
                 add_record(
                     {
                         "id": m.member_id,
+                        "member_id": m.member_id,
                         "patient_name": m.name,
                         "age": _age_years(m.dob),
                         "gender": m.sex or "",
@@ -204,6 +213,7 @@ def registers_collection(request):
                 add_record(
                     {
                         "id": m.member_id,
+                        "member_id": m.member_id,
                         "patient_name": m.name,
                         "age": _age_years(m.dob),
                         "gender": m.sex or "",

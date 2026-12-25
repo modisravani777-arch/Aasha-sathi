@@ -5,9 +5,11 @@ from django.contrib.auth import get_user_model
 from django.db import transaction
 
 from .models import (
+    AnmWorker,
     Asha,
     ClinicalVisit,
     DangerEscalation,
+    DoctorProfile,
     FacilityAffiliation,
     FacilityAshaAssignment,
     FacilityIdentifier,
@@ -18,13 +20,19 @@ from .models import (
     FacilitySchedule,
     FacilityVillage,
     Household,
+    MedicalCamp,
     MedicalInventory,
     Member,
     NeonUser,
     Protocol,
+    WorkerAvailability,
 )
 
 
+admin.site.register(DoctorProfile)
+admin.site.register(AnmWorker)
+admin.site.register(WorkerAvailability)
+admin.site.register(MedicalCamp)
 @admin.register(Asha)
 class AshaAdmin(admin.ModelAdmin):
     list_display = ("asha_id", "asha_name", "villages", "created_at")

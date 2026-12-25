@@ -32,17 +32,13 @@ const pageMetadata: Record<string, PageMeta> = {
     public: true,
     indexable: false,
   },
-  '/demo': {
-    title: 'Interactive Demo | ArogyaSathi',
-    description: 'Interactive visual demo for ArogyaSathi.',
-  },
-  '/fractal': {
-    title: 'Interactive Demo | ArogyaSathi',
-    description: 'Interactive visual demo for ArogyaSathi.',
-  },
   '/app/dashboard': {
     title: 'Overview | ArogyaSathi',
     description: 'Facility overview and care coordination metrics.',
+  },
+  '/app/network': {
+    title: 'Sub-Centres & Camps | ArogyaSathi',
+    description: 'PHC hierarchy, Sub-Centres, separate ANM/ASHA/Doctor profiles, medical camps, and ML camp requirement predictions.',
   },
   '/app/registers': {
     title: 'Clinical Registers | ArogyaSathi',
@@ -71,6 +67,10 @@ const pageMetadata: Record<string, PageMeta> = {
   '/app/affiliations': {
     title: 'Facility Affiliations | ArogyaSathi',
     description: 'Manage PHC and sub-centre affiliations.',
+  },
+  '/app/communications': {
+    title: 'Facility Messages | ArogyaSathi',
+    description: 'Secure messages between approved PHC and Sub-Centre partners.',
   },
   '/app/notifications': {
     title: 'Notifications | ArogyaSathi',

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   Users,
   UserPlus,
@@ -21,12 +22,13 @@ import { useToast } from '../components/ui/Toast';
 import { useAuth } from '../context/AuthContext';
 
 export const StaffPage: React.FC = () => {
+  const [searchParams] = useSearchParams();
   const { facility } = useAuth();
   const { success, error: toastError } = useToast();
 
   const [staff, setStaff] = useState<StaffMember[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(() => searchParams.get('search') || '');
   const [roleFilter, setRoleFilter] = useState<string>('ALL');
 
   const [isModalOpen, setIsModalOpen] = useState(false);

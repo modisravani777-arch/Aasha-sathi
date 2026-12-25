@@ -28,6 +28,9 @@ def schedule_collection(request):
                 schedules = schedules.filter(scheduled_date=date.fromisoformat(date_filter))
             except ValueError:
                 return _error("Choose a valid date")
+        worker_role = request.GET.get("worker_role", "").strip().upper()
+        if worker_role and worker_role != "ALL":
+            schedules = schedules.filter(worker_role=worker_role)
         return JsonResponse(
             {"results": [_schedule_json(event) for event in schedules.select_related("facility")]}
         )
@@ -50,6 +53,10 @@ def _schedule_json(schedule):
         "id": str(schedule.id),
         "title": schedule.title,
         "schedule_type": schedule.schedule_type,
+        "worker_role": schedule.worker_role,
+        "assigned_worker_id": schedule.assigned_worker_id,
+        "assigned_worker_name": schedule.assigned_worker_name,
+        "village_name": schedule.village_name,
         "date": schedule.scheduled_date.isoformat(),
         "start_time": schedule.start_time.strftime("%H:%M") if schedule.start_time else "",
         "end_time": schedule.end_time.strftime("%H:%M") if schedule.end_time else "",
@@ -84,10 +91,17 @@ def _schedule_fields(data):
             return None, "Enter schedule times in HH:MM format"
     if parsed_times[0] and parsed_times[1] and parsed_times[1] < parsed_times[0]:
         return None, "End time must be after start time"
+    worker_role = str(data.get("worker_role", "ALL")).upper()
+    if worker_role not in {choice[0] for choice in FacilitySchedule.WORKER_ROLES}:
+        worker_role = "ALL"
     return {
         "title": title,
         "scheduled_date": scheduled_date,
         "schedule_type": schedule_type,
+        "worker_role": worker_role,
+        "assigned_worker_id": str(data.get("assigned_worker_id", "")).strip(),
+        "assigned_worker_name": str(data.get("assigned_worker_name", "")).strip(),
+        "village_name": str(data.get("village_name", "")).strip(),
         "start_time": parsed_times[0],
         "end_time": parsed_times[1],
         "location": str(data.get("location", "")).strip(),

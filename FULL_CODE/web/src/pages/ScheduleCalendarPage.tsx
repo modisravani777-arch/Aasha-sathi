@@ -46,6 +46,7 @@ export const ScheduleCalendarPage: React.FC = () => {
   );
   const [selectedDate, setSelectedDate] = useState(todayKey);
   const [schedules, setSchedules] = useState<FacilitySchedule[]>([]);
+  const [workerFilter, setWorkerFilter] = useState<string>('ALL');
   const [isLoading, setIsLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -75,7 +76,11 @@ export const ScheduleCalendarPage: React.FC = () => {
     return counts;
   }, [schedules]);
 
-  const selectedSchedules = schedules.filter((schedule) => schedule.date === selectedDate);
+  const selectedSchedules = schedules.filter(
+    (schedule) =>
+      schedule.date === selectedDate &&
+      (workerFilter === 'ALL' || (schedule.worker_role || 'ALL') === workerFilter),
+  );
   const firstDayOffset = (month.getDay() + 6) % 7;
   const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
   const daysInGrid = Math.ceil((firstDayOffset + daysInMonth) / 7) * 7;
@@ -163,6 +168,31 @@ export const ScheduleCalendarPage: React.FC = () => {
           Add schedule
         </Button>
       </header>
+
+      <div className="flex flex-wrap items-center gap-1.5 rounded-2xl bg-slate-100/90 p-1.5 w-fit">
+        {(
+          [
+            { id: 'ALL', label: 'All Schedules' },
+            { id: 'DOCTOR', label: 'PHC Doctors' },
+            { id: 'ANM', label: 'ANMs' },
+            { id: 'ASHA', label: 'ASHAs' },
+            { id: 'CAMP', label: 'Medical Camps' },
+          ] as const
+        ).map((pill) => (
+          <button
+            key={pill.id}
+            type="button"
+            onClick={() => setWorkerFilter(pill.id)}
+            className={`rounded-xl px-3.5 py-1.5 text-xs font-bold transition ${
+              workerFilter === pill.id
+                ? 'bg-white text-blue-600 shadow-xs'
+                : 'text-slate-600 hover:bg-white/60 hover:text-slate-900'
+            }`}
+          >
+            {pill.label}
+          </button>
+        ))}
+      </div>
 
       <section className="grid gap-5 lg:grid-cols-[1.2fr_0.8fr]">
         <div className="rounded-2xl border border-slate-200/70 bg-white p-4 shadow-card sm:p-6">

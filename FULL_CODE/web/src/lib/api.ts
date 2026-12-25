@@ -17,10 +17,23 @@ import {
   FacilitySchedule,
   SchedulePayload,
   AuthSession,
+  FacilityCommunications,
+  FacilityMessage,
+  CommunicationTagOption,
+  CommunicationTagType,
+  NetworkHierarchyResponse,
+  DoctorProfileInfo,
+  AnmWorkerInfo,
+  AshaWorkerInfo,
+  MedicalCampInfo,
+  CampPredictionResult,
+  CampModelMetadata,
+  AvailabilityStatus,
 } from '../types';
 
 const API_BASE = import.meta.env.VITE_API_URL || '';
 const API_TIMEOUT_MS = 15_000;
+const AUTH_TIMEOUT_MS = 30_000;
 const DASHBOARD_STATS_TIMEOUT_MS = 30_000;
 const RETRYABLE_GET_STATUSES = new Set([502, 503, 504]);
 
@@ -164,7 +177,11 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
       headers,
       credentials: 'include',
     },
-    endpoint === '/api/stats/' ? DASHBOARD_STATS_TIMEOUT_MS : API_TIMEOUT_MS,
+    endpoint.startsWith('/api/auth/')
+      ? AUTH_TIMEOUT_MS
+      : endpoint === '/api/stats/' || endpoint === '/api/network/'
+        ? DASHBOARD_STATS_TIMEOUT_MS
+        : API_TIMEOUT_MS,
   );
   const responseData = await readResponse(response);
 
@@ -380,6 +397,44 @@ export const api = {
     return res.affiliation;
   },
 
+  // PHC and Sub-Centre communications
+  async getCommunications(facilityId?: string): Promise<FacilityCommunications> {
+    const query = facilityId ? `?facility_id=${encodeURIComponent(facilityId)}` : '';
+    return await request<FacilityCommunications>(`/api/communications/${query}`);
+  },
+
+  async getCommunicationTagOptions(
+    facilityId: string,
+    type: CommunicationTagType,
+    query: string,
+  ): Promise<CommunicationTagOption[]> {
+    const params = new URLSearchParams({ facility_id: facilityId, type, q: query });
+    const res = await request<{ results: CommunicationTagOption[] }>(
+      `/api/communications/tag-options/?${params.toString()}`,
+    );
+    return res.results;
+  },
+
+  async sendFacilityMessage(data: {
+    facility_id: string;
+    body: string;
+    tag_type?: CommunicationTagType;
+    tag_id?: string;
+  }): Promise<FacilityMessage> {
+    const res = await request<{ message: FacilityMessage }>('/api/communications/', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+    return res.message;
+  },
+
+  async markFacilityMessageRead(messageId: string): Promise<void> {
+    await request<{ id: string; read: boolean }>(`/api/communications/${messageId}/read/`, {
+      method: 'POST',
+      body: JSON.stringify({}),
+    });
+  },
+
   // Notifications
   getNotifications(): Promise<NotificationItem[]> {
     return getNotificationsRequest();
@@ -497,5 +552,91 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({}),
     });
+  },
+
+  // PHC / Sub-Centre Network, Separate Workers, Camps & ML Camp Prediction
+  async getNetworkHierarchy(): Promise<NetworkHierarchyResponse> {
+    return await request<NetworkHierarchyResponse>('/api/network/');
+  },
+
+  async getDoctors(): Promise<DoctorProfileInfo[]> {
+    const res = await request<{ results: DoctorProfileInfo[] }>('/api/doctors/');
+    return res.results;
+  },
+
+  async getAnms(subcentreId?: string): Promise<AnmWorkerInfo[]> {
+    const q = subcentreId ? `?subcentre_id=${encodeURIComponent(subcentreId)}` : '';
+    const res = await request<{ results: AnmWorkerInfo[] }>(`/api/anms/${q}`);
+    return res.results;
+  },
+
+  async getAshas(subcentreId?: string): Promise<AshaWorkerInfo[]> {
+    const q = subcentreId ? `?subcentre_id=${encodeURIComponent(subcentreId)}` : '';
+    const res = await request<{ results: AshaWorkerInfo[] }>(`/api/ashas/${q}`);
+    return res.results;
+  },
+
+  async updateWorkerAvailability(payload: {
+    worker_type: 'ASHA' | 'ANM' | 'DOCTOR';
+    worker_id: string;
+    worker_name?: string;
+    village_name?: string;
+    status: AvailabilityStatus;
+    notes?: string;
+  }): Promise<{ availability: { status: string; worker_id: string; worker_type: string } }> {
+    await ensureCsrfCookie();
+    return await request('/api/availability/', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async getCamps(params?: { subcentre_id?: string; phc_id?: string; status?: string }): Promise<MedicalCampInfo[]> {
+    const sp = new URLSearchParams();
+    if (params?.subcentre_id) sp.set('subcentre_id', params.subcentre_id);
+    if (params?.phc_id) sp.set('phc_id', params.phc_id);
+    if (params?.status) sp.set('status', params.status);
+    const q = sp.toString() ? `?${sp.toString()}` : '';
+    const res = await request<{ results: MedicalCampInfo[] }>(`/api/camps/${q}`);
+    return res.results;
+  },
+
+  async createCamp(payload: Partial<MedicalCampInfo>): Promise<MedicalCampInfo> {
+    await ensureCsrfCookie();
+    const res = await request<{ camp: MedicalCampInfo }>('/api/camps/', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    return res.camp;
+  },
+
+  async updateCamp(id: string, payload: Partial<MedicalCampInfo>): Promise<MedicalCampInfo> {
+    await ensureCsrfCookie();
+    const res = await request<{ camp: MedicalCampInfo }>(`/api/camps/${encodeURIComponent(id)}/`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+    return res.camp;
+  },
+
+  async deleteCamp(id: string): Promise<void> {
+    await ensureCsrfCookie();
+    await request<{ deleted: boolean }>(`/api/camps/${encodeURIComponent(id)}/`, {
+      method: 'DELETE',
+    });
+  },
+
+  async predictCampNeeded(features: Record<string, number>): Promise<CampPredictionResult> {
+    await ensureCsrfCookie();
+    const res = await request<{ prediction: CampPredictionResult }>('/api/camps/predict/', {
+      method: 'POST',
+      body: JSON.stringify(features),
+    });
+    return res.prediction;
+  },
+
+  async getCampModelMetrics(): Promise<CampModelMetadata> {
+    const res = await request<{ metadata: CampModelMetadata }>('/api/camps/model-metrics/');
+    return res.metadata;
   },
 };

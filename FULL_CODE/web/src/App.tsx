@@ -15,7 +15,8 @@ import { RegistersPage } from './pages/RegistersPage';
 import { InventoryPage } from './pages/InventoryPage';
 import { VillagesPage } from './pages/VillagesPage';
 import { ScheduleCalendarPage } from './pages/ScheduleCalendarPage';
-import ConfigurableFractalDotGridDemo from './components/ConfigurableFractalDotGridDemo';
+import { CommunicationsPage } from './pages/CommunicationsPage';
+import { NetworkCampsPage } from './pages/NetworkCampsPage';
 import { PageMetadata } from './components/PageMetadata';
 import { CookieConsent } from './components/CookieConsent';
 import { NotFoundPage, PrivacyPage, TermsPage } from './pages/PublicPages';
@@ -56,9 +57,6 @@ export const App: React.FC = () => {
             <Route path="/login" element={<LoginPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/terms" element={<TermsPage />} />
-            <Route path="/demo" element={<ConfigurableFractalDotGridDemo />} />
-            <Route path="/fractal" element={<ConfigurableFractalDotGridDemo />} />
-
             {/* Authenticated Application Workspace */}
             <Route
               path="/app"
@@ -70,6 +68,7 @@ export const App: React.FC = () => {
             >
               <Route index element={<Navigate to="/app/dashboard" replace />} />
               <Route path="dashboard" element={<DashboardOverview />} />
+              <Route path="network" element={<NetworkCampsPage />} />
               <Route path="registers" element={<RegistersPage />} />
               <Route path="inventory" element={<InventoryPage />} />
               <Route path="villages" element={<VillagesPage />} />
@@ -77,6 +76,7 @@ export const App: React.FC = () => {
               <Route path="reports" element={<ReportsPage />} />
               <Route path="calendar" element={<ScheduleCalendarPage />} />
               <Route path="affiliations" element={<AffiliationsPage />} />
+              <Route path="communications" element={<CommunicationsPage />} />
               <Route path="notifications" element={<NotificationsPage />} />
               <Route path="settings" element={<SettingsPage />} />
               <Route path="*" element={<NotFoundPage />} />

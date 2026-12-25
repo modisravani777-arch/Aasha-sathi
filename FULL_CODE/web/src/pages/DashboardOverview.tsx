@@ -1,9 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   Users,
-  FileSpreadsheet,
-  Network,
-  ArrowUpRight,
   ClipboardList,
   Package,
   MapPin,
@@ -11,396 +8,368 @@ import {
   HeartPulse,
   Baby,
   Activity,
-  AlertCircle,
+  AlertTriangle,
+  Tent,
+  CalendarDays,
+  ArrowRight,
+  RefreshCw,
+  CheckCircle2,
+  Phone,
+  Stethoscope,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { useAuth } from '../context/AuthContext';
 import { api, getErrorMessage } from '../lib/api';
 import { useToast } from '../components/ui/Toast';
-import { StaffMember, DashboardStats } from '../types';
+import { DashboardStats, NetworkHierarchyResponse } from '../types';
 
 export const DashboardOverview: React.FC = () => {
   const { facility, username } = useAuth();
   const { error: toastError } = useToast();
 
   const [stats, setStats] = useState<DashboardStats | null>(null);
-  const [staff, setStaff] = useState<StaffMember[]>([]);
+  const [network, setNetwork] = useState<NetworkHierarchyResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   const loadData = useCallback(async () => {
     setIsLoading(true);
     try {
-      const [dashStats, staffList] = await Promise.all([api.getDashboardStats(), api.getStaff()]);
+      const [dashStats, netData] = await Promise.all([
+        api.getDashboardStats(),
+        api.getNetworkHierarchy().catch(() => null),
+      ]);
       setStats(dashStats);
-      setStaff(staffList);
+      setNetwork(netData);
     } catch (error: unknown) {
-      toastError(getErrorMessage(error, 'Failed to load clinic data'));
+      toastError(getErrorMessage(error, 'Could not load health summary'));
     } finally {
       setIsLoading(false);
     }
   }, [toastError]);
 
   useEffect(() => {
-    loadData();
+    void loadData();
   }, [loadData]);
 
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
 
-  const kpis = stats?.kpis || {
-    total_staff: staff.length,
-    asha_count: staff.filter((s) => s.role === 'ASHA').length,
-    anm_count: staff.filter((s) => s.role === 'ANM').length,
-    supervisor_count: staff.filter((s) => s.role === 'SUPERVISOR').length,
-    total_reports: 12,
-    approved_reports: 9,
-    submitted_reports: 2,
-    draft_reports: 1,
-    total_affiliations: 6,
-    pending_affiliations: 0,
-    total_clinical_records: 2234,
-    anc_records: 81,
-    immunization_records: 382,
-    ncd_records: 95,
-    referrals: 3,
-    total_inventory_items: 14,
-    low_stock_items: 1,
-    total_villages: 6,
-    catchment_population: 2234,
-    catchment_households: 500,
-  };
+  const netSum = network?.summary;
+  const kpis = stats?.kpis;
 
-  const statCards = [
-    {
-      label: 'Clinical Registers',
-      value: kpis.total_clinical_records.toLocaleString(),
-      subtext: `${kpis.anc_records} ANC • ${kpis.immunization_records} Immunization`,
-      chip: 'Active Registry',
-      icon: ClipboardList,
-      bgIcon: 'bg-rose-50 text-rose-600',
-      borderAccent: 'border-t-rose-500',
-      link: '/app/registers',
-    },
-    {
-      label: 'Medical Supplies',
-      value: kpis.total_inventory_items,
-      subtext: `${kpis.low_stock_items} item needs reorder`,
-      chip: 'Cold-Chain 2-8°C OK',
-      icon: Package,
-      bgIcon: 'bg-amber-50 text-amber-600',
-      borderAccent: 'border-t-amber-500',
-      link: '/app/inventory',
-    },
-    {
-      label: 'Catchment Demographics',
-      value: kpis.catchment_population.toLocaleString(),
-      subtext: `${kpis.total_villages} villages • ${kpis.catchment_households} households`,
-      chip: '100% Coverage',
-      icon: MapPin,
-      bgIcon: 'bg-teal-50 text-teal-600',
-      borderAccent: 'border-t-teal-500',
-      link: '/app/villages',
-    },
-    {
-      label: 'Frontline Healthcare Staff',
-      value: kpis.total_staff,
-      subtext: `${kpis.asha_count} ASHA • ${kpis.anm_count} ANM • 4 Supervisors`,
-      chip: 'Fully Deployed',
-      icon: Users,
-      bgIcon: 'bg-blue-50 text-blue-600',
-      borderAccent: 'border-t-blue-500',
-      link: '/app/staff',
-    },
-    {
-      label: 'HMIS Health Returns',
-      value: kpis.total_reports,
-      subtext: `${kpis.approved_reports} approved • ${kpis.submitted_reports} under review`,
-      chip: 'Monthly Cycles',
-      icon: FileSpreadsheet,
-      bgIcon: 'bg-indigo-50 text-indigo-600',
-      borderAccent: 'border-t-indigo-500',
-      link: '/app/reports',
-    },
-    {
-      label: 'Sub-Centre Linkages',
-      value: kpis.total_affiliations,
-      subtext: 'Direct two-tier referral link active',
-      chip: 'All Connected',
-      icon: Network,
-      bgIcon: 'bg-purple-50 text-purple-600',
-      borderAccent: 'border-t-purple-500',
-      link: '/app/affiliations',
-    },
-  ];
+  // Pick urgent villages that need a camp most
+  const urgentVillages = (network?.sub_centres || [])
+    .flatMap((sc) =>
+      sc.villages
+        .filter((v) => v.camp_prediction.camp_needed === 'YES')
+        .map((v) => ({ scName: sc.name, scCode: sc.sc_code, v })),
+    )
+    .sort((a, b) => b.v.camp_prediction.risk_score_pct - a.v.camp_prediction.risk_score_pct)
+    .slice(0, 3);
 
-  if (isLoading && !stats) {
-    return (
-      <div className="space-y-6 max-w-7xl mx-auto animate-fade-in">
-        <div className="h-44 shimmer rounded-3xl" />
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {[1, 2, 3, 4, 5, 6].map((i) => (
-            <div key={i} className="h-36 shimmer rounded-2xl" />
-          ))}
-        </div>
-        <div className="h-64 shimmer rounded-3xl" />
-      </div>
-    );
-  }
+  const gapVillages = (network?.sub_centres || []).flatMap((sc) =>
+    sc.villages
+      .filter((v) => v.coverage.has_coverage_gap)
+      .map((v) => ({ scName: sc.name, v })),
+  );
 
   return (
-    <div className="space-y-7 max-w-7xl mx-auto animate-fade-in pb-10">
-      {/* Elevated Command Center Hero Banner */}
-      <div className="relative rounded-3xl bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 text-white p-7 sm:p-9 overflow-hidden shadow-2xl border border-slate-800">
-        <div className="absolute top-0 right-0 w-80 h-80 bg-blue-500/15 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-1/4 w-60 h-60 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
+    <div className="mx-auto max-w-6xl space-y-6 pb-12 animate-fade-in">
+      {/* Simple, Warm Welcome Header */}
+      <div className="flex flex-col gap-4 rounded-3xl bg-gradient-to-r from-blue-600 via-indigo-600 to-teal-500 p-6 text-white shadow-lg sm:flex-row sm:items-center sm:justify-between sm:p-8">
+        <div className="space-y-1.5">
+          <div className="inline-flex items-center gap-2 rounded-full bg-white/20 px-3 py-1 text-xs font-bold backdrop-blur-sm">
+            <span className="h-2 w-2 rounded-full bg-emerald-300" />
+            {facility?.name || 'ArogyaSathi Health Centre'}
+          </div>
+          <h1 className="text-2xl font-black tracking-tight sm:text-3xl">
+            {greeting}, {username.split('@')[0] || 'Health Team'}!
+          </h1>
+          <p className="max-w-xl text-sm font-medium text-blue-50">
+            See which villages need a doctor camp, check mothers &amp; children, and find backup nurses — all in one easy place.
+          </p>
+        </div>
 
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span className="text-[11px] font-extrabold uppercase tracking-widest text-blue-400 bg-blue-500/10 px-3 py-1 rounded-full border border-blue-400/20">
-                National Rural Health Mission
-              </span>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => void loadData()}
+            disabled={isLoading}
+            className="border-white/40 bg-white/15 text-white hover:bg-white/25 hover:text-white"
+          >
+            <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
+            Refresh
+          </Button>
+          <Link
+            to="/app/network"
+            className="inline-flex items-center gap-2 rounded-2xl bg-white px-5 py-2.5 text-sm font-extrabold text-blue-700 shadow-md transition hover:-translate-y-0.5 hover:bg-blue-50"
+          >
+            <Tent className="h-4 w-4" />
+            Check Camps
+          </Link>
+        </div>
+      </div>
+
+      {/* Traffic-Light Status Strip: What Needs Attention Today? */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <Link
+          to="/app/network"
+          className="group rounded-3xl border-2 border-rose-200 bg-rose-50 p-5 transition hover:-translate-y-0.5 hover:shadow-md"
+        >
+          <div className="flex items-center justify-between">
+            <span className="rounded-full bg-rose-600 px-3 py-1 text-xs font-extrabold text-white">
+              Urgent
+            </span>
+            <Tent className="h-7 w-7 text-rose-600" />
+          </div>
+          <div className="mt-4 text-3xl font-black text-rose-900">
+            {netSum ? `${netSum.camp_needed_villages} Villages` : '—'}
+          </div>
+          <p className="mt-1 text-sm font-semibold text-rose-800">
+            Need a Health Camp Soon (YES)
+          </p>
+          <div className="mt-3 inline-flex items-center gap-1 text-xs font-extrabold text-rose-700">
+            See village list <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-1" />
+          </div>
+        </Link>
+
+        <Link
+          to="/app/network"
+          className={`group rounded-3xl border-2 p-5 transition hover:-translate-y-0.5 hover:shadow-md ${
+            (netSum?.coverage_gap_villages ?? 0) > 0
+              ? 'border-amber-300 bg-amber-50'
+              : 'border-emerald-200 bg-emerald-50'
+          }`}
+        >
+          <div className="flex items-center justify-between">
+            <span
+              className={`rounded-full px-3 py-1 text-xs font-extrabold text-white ${
+                (netSum?.coverage_gap_villages ?? 0) > 0 ? 'bg-amber-600' : 'bg-emerald-600'
+              }`}
+            >
+              {(netSum?.coverage_gap_villages ?? 0) > 0 ? 'Needs Nurse' : 'All Covered'}
+            </span>
+            {(netSum?.coverage_gap_villages ?? 0) > 0 ? (
+              <AlertTriangle className="h-7 w-7 text-amber-600" />
+            ) : (
+              <CheckCircle2 className="h-7 w-7 text-emerald-600" />
+            )}
+          </div>
+          <div className="mt-4 text-3xl font-black text-slate-900">
+            {netSum ? `${netSum.coverage_gap_villages} Village` : '—'}
+          </div>
+          <p className="mt-1 text-sm font-semibold text-slate-700">
+            {(netSum?.coverage_gap_villages ?? 0) > 0
+              ? 'Missing nurse — backup centre ready'
+              : 'Every village has nurse & ASHA'}
+          </p>
+          <div className="mt-3 inline-flex items-center gap-1 text-xs font-extrabold text-amber-800">
+            See backup nurse <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-1" />
+          </div>
+        </Link>
+
+        <Link
+          to="/app/calendar"
+          className="group rounded-3xl border-2 border-emerald-200 bg-emerald-50 p-5 transition hover:-translate-y-0.5 hover:shadow-md"
+        >
+          <div className="flex items-center justify-between">
+            <span className="rounded-full bg-emerald-600 px-3 py-1 text-xs font-extrabold text-white">
+              Scheduled
+            </span>
+            <CalendarDays className="h-7 w-7 text-emerald-600" />
+          </div>
+          <div className="mt-4 text-3xl font-black text-emerald-900">
+            {netSum ? `${netSum.total_camps} Camps` : '—'}
+          </div>
+          <p className="mt-1 text-sm font-semibold text-emerald-800">
+            Planned &amp; Completed Health Camps
+          </p>
+          <div className="mt-3 inline-flex items-center gap-1 text-xs font-extrabold text-emerald-700">
+            Open calendar <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-1" />
+          </div>
+        </Link>
+      </div>
+
+      {/* Big Easy-to-Read Quick Action Tiles */}
+      <div className="space-y-3">
+        <h2 className="text-lg font-black text-slate-900">What do you want to do?</h2>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {[
+            { label: 'Add Patient Checkup', sub: 'New health record', to: '/app/registers', icon: Plus, color: 'bg-blue-600 text-white' },
+            { label: 'Mothers & Babies', sub: 'Check ANC & vaccines', to: '/app/registers', icon: Baby, color: 'bg-pink-500 text-white' },
+            { label: 'Check Medicines', sub: 'Stock & vaccines', to: '/app/inventory', icon: Package, color: 'bg-amber-500 text-white' },
+            { label: 'Call Staff / Team', sub: 'Doctors, ANMs, ASHAs', to: '/app/network', icon: Phone, color: 'bg-teal-600 text-white' },
+          ].map((action) => (
+            <Link
+              key={action.label}
+              to={action.to}
+              className="flex flex-col items-start gap-3 rounded-3xl border border-slate-200 bg-white p-5 shadow-xs transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md"
+            >
+              <div className={`rounded-2xl p-3 ${action.color} shadow-sm`}>
+                <action.icon className="h-6 w-6" />
+              </div>
+              <div>
+                <div className="text-sm font-extrabold text-slate-900">{action.label}</div>
+                <div className="text-xs text-slate-500">{action.sub}</div>
+              </div>
+            </Link>
+          ))}
+        </div>
+      </div>
+
+      {/* Simple Numbers Overview */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {[
+          {
+            label: 'Total People',
+            value: (netSum ? netSum.total_villages : kpis?.total_villages ?? 0) + ' Villages',
+            sub: `${(kpis?.catchment_population ?? 0).toLocaleString()} citizens`,
+            icon: MapPin,
+            tint: 'bg-teal-50 text-teal-700',
+          },
+          {
+            label: 'Pregnant Mothers',
+            value: (kpis?.anc_records ?? 0).toLocaleString(),
+            sub: 'Active ANC care',
+            icon: HeartPulse,
+            tint: 'bg-pink-50 text-pink-700',
+          },
+          {
+            label: 'BP & Sugar Patients',
+            value: (kpis?.ncd_records ?? 0).toLocaleString(),
+            sub: 'Need regular checkup',
+            icon: Activity,
+            tint: 'bg-amber-50 text-amber-700',
+          },
+          {
+            label: 'Health Workers',
+            value: `${netSum?.total_doctors ?? 3} Doc · ${netSum?.total_anms ?? 13} ANM · ${netSum?.total_ashas ?? 38} ASHA`,
+            sub: 'Across all centres',
+            icon: Stethoscope,
+            tint: 'bg-blue-50 text-blue-700',
+          },
+        ].map((item) => (
+          <div key={item.label} className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-xs">
+            <div className={`inline-flex rounded-xl p-2 ${item.tint}`}>
+              <item.icon className="h-5 w-5" />
             </div>
+            <div className="mt-3 text-lg font-black text-slate-900 sm:text-xl">{item.value}</div>
+            <div className="text-xs font-bold text-slate-600">{item.label}</div>
+            <div className="text-[11px] text-slate-400">{item.sub}</div>
+          </div>
+        ))}
+      </div>
 
-            <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-white pt-1">
-              {greeting}, {username}
-            </h1>
-            <p className="text-slate-300 text-xs sm:text-sm max-w-2xl leading-relaxed">
-              {facility
-                ? `Operational command center for ${facility.name} (${facility.district}, ${facility.state}) — monitoring 6 catchment villages.`
-                : 'Primary Health Care Management Platform'}
-            </p>
+      {/* Top Villages Needing Attention Right Now */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xs">
+          <div className="mb-4 flex items-center justify-between">
+            <div>
+              <h2 className="text-lg font-black text-slate-900">Top Villages Needing a Camp</h2>
+              <p className="text-xs text-slate-500">Smart computer check from live health records</p>
+            </div>
+            <Link to="/app/network" className="text-xs font-extrabold text-blue-600 hover:underline">
+              View all →
+            </Link>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <Link to="/app/registers">
-              <Button
-                variant="primary"
-                className="bg-blue-600 hover:bg-blue-500 text-white text-xs px-4 py-2.5 rounded-xl shadow-lg shadow-blue-600/30 font-bold"
-              >
-                <Plus className="w-4 h-4 mr-1.5" /> New Clinical Record
-              </Button>
+          <div className="space-y-3">
+            {urgentVillages.length === 0 ? (
+              <div className="rounded-2xl bg-emerald-50 p-4 text-sm font-semibold text-emerald-800">
+                All villages look safe right now! No urgent camp needed.
+              </div>
+            ) : (
+              urgentVillages.map(({ scName, v }) => (
+                <div
+                  key={v.id}
+                  className="flex flex-col gap-2 rounded-2xl border border-rose-200 bg-rose-50/60 p-4 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-base font-black text-slate-900">{v.name}</span>
+                      <span className="rounded-full bg-rose-600 px-2.5 py-0.5 text-[11px] font-extrabold text-white">
+                        YES — Camp Needed
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs font-medium text-slate-600">
+                      {scName} · {v.camp_prediction.reasons.slice(0, 2).join(' · ')}
+                    </p>
+                  </div>
+                  <Link
+                    to="/app/network"
+                    className="shrink-0 rounded-xl bg-white px-3.5 py-2 text-xs font-extrabold text-rose-700 shadow-xs ring-1 ring-rose-200 hover:bg-rose-100"
+                  >
+                    Plan Camp
+                  </Link>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
+        <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xs">
+          <div className="mb-4 flex items-center justify-between">
+            <div>
+              <h2 className="text-lg font-black text-slate-900">Backup Nurse Help</h2>
+              <p className="text-xs text-slate-500">When a village nurse is on leave, call the nearest centre</p>
+            </div>
+            <Link to="/app/network" className="text-xs font-extrabold text-blue-600 hover:underline">
+              Open centres →
+            </Link>
+          </div>
+
+          {gapVillages.length === 0 ? (
+            <div className="flex items-center gap-3 rounded-2xl bg-emerald-50 p-4 text-sm font-semibold text-emerald-800">
+              <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
+              Every village currently has an available nurse (ANM) and ASHA worker.
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {gapVillages.slice(0, 2).map(({ scName, v }) => {
+                const nearest = v.coverage.neighbour_centres[0];
+                return (
+                  <div key={v.id} className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 space-y-2">
+                    <div className="flex items-center gap-2 text-sm font-black text-amber-900">
+                      <AlertTriangle className="h-4 w-4 text-amber-600" />
+                      {v.name} ({scName}) — Nurse on Leave
+                    </div>
+                    {nearest && (
+                      <div className="rounded-xl bg-white p-3 text-xs text-slate-700 shadow-xs">
+                        <div className="font-extrabold text-slate-900">
+                          Nearest Help: {nearest.sc_name} ({nearest.distance_km} km away)
+                        </div>
+                        {nearest.available_anms[0] && (
+                          <div className="mt-1 flex items-center gap-1.5 font-semibold text-emerald-700">
+                            <Phone className="h-3.5 w-3.5" />
+                            {nearest.available_anms[0].full_name}: {nearest.available_anms[0].phone}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Extra helpful navigation pills */}
+          <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
+            <Link to="/app/registers" className="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-200">
+              <ClipboardList className="h-3.5 w-3.5" /> Health Records
+            </Link>
+            <Link to="/app/staff" className="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-200">
+              <Users className="h-3.5 w-3.5" /> All Staff
+            </Link>
+            <Link to="/app/reports" className="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-200">
+              Reports
             </Link>
           </div>
         </div>
-
-        {/* Quick Program Metric Badges Strip */}
-        <div className="mt-8 pt-6 border-t border-slate-800/80 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-          <Link
-            to="/app/registers"
-            className="flex items-center gap-3 p-3 rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.06] transition-all group"
-          >
-            <div className="w-9 h-9 rounded-xl bg-pink-500/20 text-pink-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-              <HeartPulse className="w-4 h-4" />
-            </div>
-            <div>
-              <div className="text-[10px] uppercase font-bold text-slate-400">Maternal ANC</div>
-              <div className="text-white font-extrabold text-sm">{kpis.anc_records} Active</div>
-            </div>
-          </Link>
-
-          <Link
-            to="/app/registers"
-            className="flex items-center gap-3 p-3 rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.06] transition-all group"
-          >
-            <div className="w-9 h-9 rounded-xl bg-teal-500/20 text-teal-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-              <Baby className="w-4 h-4" />
-            </div>
-            <div>
-              <div className="text-[10px] uppercase font-bold text-slate-400">Universal UIP</div>
-              <div className="text-white font-extrabold text-sm">
-                {kpis.immunization_records} Children
-              </div>
-            </div>
-          </Link>
-
-          <Link
-            to="/app/registers"
-            className="flex items-center gap-3 p-3 rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.06] transition-all group"
-          >
-            <div className="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-              <Activity className="w-4 h-4" />
-            </div>
-            <div>
-              <div className="text-[10px] uppercase font-bold text-slate-400">NCD Clinic</div>
-              <div className="text-white font-extrabold text-sm">{kpis.ncd_records} Patients</div>
-            </div>
-          </Link>
-
-          <Link
-            to="/app/notifications"
-            className="flex items-center gap-3 p-3 rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.06] transition-all group"
-          >
-            <div className="w-9 h-9 rounded-xl bg-rose-500/20 text-rose-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-              <AlertCircle className="w-4 h-4" />
-            </div>
-            <div>
-              <div className="text-[10px] uppercase font-bold text-slate-400">108 Triage</div>
-              <div className="text-white font-extrabold text-sm">
-                {kpis.referrals} Critical Cases
-              </div>
-            </div>
-          </Link>
-        </div>
-      </div>
-
-      {/* Modern 6 KPI Cards Grid */}
-      <div>
-        <div className="flex items-center justify-between mb-4 px-1">
-          <h2 className="text-base font-extrabold text-slate-900 tracking-tight">
-            Key Performance Indicators
-          </h2>
-          <span className="text-xs text-slate-400 font-medium">Real-Time Data Feed</span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 stagger-children">
-          {statCards.map((card) => {
-            const Icon = card.icon;
-            return (
-              <Link
-                key={card.label}
-                to={card.link}
-                className={`card-modern group p-6 rounded-2xl relative overflow-hidden border-t-2 ${card.borderAccent}`}
-              >
-                <div className="flex items-center justify-between mb-4">
-                  <div
-                    className={`w-11 h-11 rounded-2xl ${card.bgIcon} flex items-center justify-center group-hover:scale-110 transition-transform duration-300 shadow-xs`}
-                  >
-                    <Icon className="w-5 h-5" />
-                  </div>
-                  <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 group-hover:bg-blue-50 group-hover:text-blue-600 transition-colors">
-                    {card.chip}
-                  </span>
-                </div>
-
-                <div className="text-3xl font-extrabold text-slate-900 tracking-tight font-display">
-                  {card.value}
-                </div>
-                <div className="text-xs font-bold text-slate-700 mt-1">{card.label}</div>
-                <div className="text-[11px] text-slate-400 mt-1 font-medium flex items-center justify-between">
-                  <span>{card.subtext}</span>
-                  <ArrowUpRight className="w-3.5 h-3.5 text-slate-300 group-hover:text-blue-600 transition-colors shrink-0" />
-                </div>
-              </Link>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Personnel Directory Grid */}
-      <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between px-6 py-5 border-b border-slate-100 gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
-              <Users className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="font-extrabold text-base text-slate-900">
-                Frontline Healthcare Personnel
-              </h3>
-              <p className="text-xs text-slate-400">
-                {staff.length} active healthcare workers & supervisors assigned
-              </p>
-            </div>
-          </div>
-          <Link
-            to="/app/staff"
-            className="text-xs font-bold text-blue-600 hover:text-blue-700 inline-flex items-center gap-1 self-start sm:self-auto"
-          >
-            View Complete Directory →
-          </Link>
-        </div>
-
-        {staff.length === 0 ? (
-          <div className="p-12 text-center text-xs text-slate-400">
-            <Users className="w-10 h-10 mx-auto mb-2 text-slate-300" />
-            No staff records registered yet.
-          </div>
-        ) : (
-          <div className="grid md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-100">
-            <div className="divide-y divide-slate-50">
-              {staff.slice(0, Math.ceil(staff.length / 2)).map((member) => (
-                <div
-                  key={member.id}
-                  className="px-6 py-4 flex items-center justify-between hover:bg-slate-50/70 transition-colors"
-                >
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-slate-100 to-blue-50 text-blue-700 font-extrabold flex items-center justify-center text-xs shrink-0 border border-blue-100/60 shadow-xs">
-                      {member.full_name.slice(0, 2).toUpperCase()}
-                    </div>
-                    <div className="min-w-0">
-                      <div className="font-bold text-sm text-slate-900 truncate">
-                        {member.full_name}
-                      </div>
-                      <div className="text-[11px] text-slate-400 font-mono truncate mt-0.5">
-                        {member.employee_code} • {member.phone}
-                      </div>
-                    </div>
-                  </div>
-                  <Badge
-                    variant={
-                      member.role === 'ASHA'
-                        ? 'teal'
-                        : member.role === 'DOCTOR'
-                          ? 'blue'
-                          : member.role === 'SUPERVISOR'
-                            ? 'purple'
-                            : member.role === 'ANM'
-                              ? 'pink'
-                              : 'slate'
-                    }
-                    size="sm"
-                  >
-                    {member.role}
-                  </Badge>
-                </div>
-              ))}
-            </div>
-
-            <div className="divide-y divide-slate-50">
-              {staff.slice(Math.ceil(staff.length / 2), 12).map((member) => (
-                <div
-                  key={member.id}
-                  className="px-6 py-4 flex items-center justify-between hover:bg-slate-50/70 transition-colors"
-                >
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-slate-100 to-blue-50 text-blue-700 font-extrabold flex items-center justify-center text-xs shrink-0 border border-blue-100/60 shadow-xs">
-                      {member.full_name.slice(0, 2).toUpperCase()}
-                    </div>
-                    <div className="min-w-0">
-                      <div className="font-bold text-sm text-slate-900 truncate">
-                        {member.full_name}
-                      </div>
-                      <div className="text-[11px] text-slate-400 font-mono truncate mt-0.5">
-                        {member.employee_code} • {member.phone}
-                      </div>
-                    </div>
-                  </div>
-                  <Badge
-                    variant={
-                      member.role === 'ASHA'
-                        ? 'teal'
-                        : member.role === 'DOCTOR'
-                          ? 'blue'
-                          : member.role === 'SUPERVISOR'
-                            ? 'purple'
-                            : member.role === 'ANM'
-                              ? 'pink'
-                              : 'slate'
-                    }
-                    size="sm"
-                  >
-                    {member.role}
-                  </Badge>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );
 };
+
 export default DashboardOverview;

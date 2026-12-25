@@ -4,5 +4,3 @@ Disallow: /app/
 Disallow: /api/
 Disallow: /admin/
 Disallow: /login
-Disallow: /demo
-Disallow: /fractal

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   ClipboardList,
   Search,
@@ -23,12 +24,13 @@ import {
 import { getServiceBadge, getStatusBadge } from './registers/registerBadges';
 
 export const RegistersPage: React.FC = () => {
+  const [searchParams] = useSearchParams();
   const [entries, setEntries] = useState<ClinicalRegisterEntry[]>([]);
   const [staffList, setStaffList] = useState<StaffMember[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [activeTab, setActiveTab] = useState<string>('ALL');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(() => searchParams.get('record') || '');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedEntry, setSelectedEntry] = useState<ClinicalRegisterEntry | null>(null);
   const { success, error: toastError } = useToast();
@@ -54,6 +56,15 @@ export const RegistersPage: React.FC = () => {
     }, 200);
     return () => clearTimeout(timer);
   }, [loadRegisters]);
+
+  useEffect(() => {
+    const linkedRecordId = searchParams.get('record');
+    if (!linkedRecordId || isLoading) return;
+    const linkedRecord = entries.find(
+      (entry) => entry.id === linkedRecordId || entry.member_id === linkedRecordId,
+    );
+    if (linkedRecord) setSelectedEntry(linkedRecord);
+  }, [entries, isLoading, searchParams]);
 
   useEffect(() => {
     const loadStaff = async () => {

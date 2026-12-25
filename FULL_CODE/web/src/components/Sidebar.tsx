@@ -6,6 +6,7 @@ import {
   FileSpreadsheet,
   Network,
   Bell,
+  MessageCircle,
   Settings,
   LogOut,
   PlusSquare,
@@ -13,6 +14,8 @@ import {
   ClipboardList,
   Package,
   MapPin,
+  Tent,
+  CalendarDays,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { Badge } from './ui/Badge';
@@ -40,12 +43,19 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenRegisterModal, unreadCou
 
   const navItems = [
     { label: 'Overview', to: '/app/dashboard', icon: LayoutDashboard },
+    { label: 'Sub-Centres & Camps', to: '/app/network', icon: Tent },
+    { label: 'Schedule Calendar', to: '/app/calendar', icon: CalendarDays },
     { label: 'Clinical Registers', to: '/app/registers', icon: ClipboardList },
     { label: 'Inventory & Supplies', to: '/app/inventory', icon: Package },
     { label: 'Village Catchment', to: '/app/villages', icon: MapPin },
     { label: 'Staff Directory', to: '/app/staff', icon: Users },
     { label: 'Reports & Returns', to: '/app/reports', icon: FileSpreadsheet },
     { label: 'Affiliations', to: '/app/affiliations', icon: Network },
+    {
+      label: 'Facility Messages',
+      to: '/app/communications',
+      icon: MessageCircle,
+    },
     { label: 'Notifications', to: '/app/notifications', icon: Bell, count: unreadCount },
     { label: 'Facility Profile', to: '/app/settings', icon: Settings },
   ];
